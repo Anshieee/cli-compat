@@ -17,8 +17,8 @@ from cli_compat._model import CliCompatError, Snapshot
 
 
 def take_snapshot(target: str) -> Snapshot:
-    # Anything the program prints must not get mixed up with our own output, and it must not take our
-    # arguments for its own.
+    # Anything the program prints must not get mixed up with our own output, and it must not take
+    # our arguments for its own.
     with (
         contextlib.redirect_stdout(sys.stderr),
         mock.patch.object(sys, "argv", [target.partition(":")[0]]),
