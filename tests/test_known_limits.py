@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 
 import click
 import pytest
@@ -24,10 +25,8 @@ def test_options_between_argparse_arguments() -> None:
     before, after = copy(), copy(nargs="?")
     line = ["a.txt", "--force", "b.txt"]
     assert before.parse_args(line).source == "a.txt"
-    try:
+    with contextlib.suppress(argparse.ArgumentError, SystemExit):
         assert after.parse_args(line).source != "a.txt"
-    except (argparse.ArgumentError, SystemExit):
-        pass
     changes = compare(read_argparse(before), read_argparse(after))
     assert [change.level for change in changes] == ["addition"]
 
