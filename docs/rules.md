@@ -137,7 +137,7 @@ parser.add_argument("--size")
 
 ### option-swallows-arguments
 
-An option can take more values than before, in a program that also has arguments or commands. In `--size 3 photo.jpg`, the file name now becomes a second size.
+An option can take more values than before, and something that people write after it can become one of them. In `--size 3 photo.jpg`, the file name now becomes a second size. If the flag `-a` starts to take a value that can be left out, `-ab` no longer means `-a -b`.
 
 ```python
 # Before
@@ -236,6 +236,20 @@ parser.add_argument("target")
 # After
 parser.add_argument("target")
 parser.add_argument("source")
+```
+
+### arguments-shared-differently
+
+An argument takes a different number of values, and that changes what the others get. In this example, a single value used to be the target, and is now the source.
+
+```python
+# Before
+parser.add_argument("source", nargs="?")
+parser.add_argument("target")
+
+# After
+parser.add_argument("source", nargs="?")
+parser.add_argument("target", nargs="?")
 ```
 
 ### argument-inserted

@@ -32,6 +32,7 @@ def test_each_example_shows_its_rule(name: str) -> None:
     extra = {
         "option-reused": ["option-added", "abbreviation-ambiguous"],
         "abbreviation-ambiguous": ["option-added"],
+        "arguments-shared-differently": ["argument-now-optional"],
     }.get(name, [])
     assert [change.rule for change in changes if change.rule != name] == extra
     bump = {"breaking": "major", "addition": "minor", "harmless": "patch"}[rule.level]
@@ -73,6 +74,17 @@ OPTION = "parser.add_argument"
             f'{OPTION}("--log", action="store_true")\nparser.add_subparsers().add_parser("go")',
             f'{OPTION}("--log", nargs="?")\nparser.add_subparsers().add_parser("go")',
             [("option-swallows-arguments", "--log")],
+        ),
+        # Flags can be written together, and -ab now gives "b" to -a.
+        (
+            f'{OPTION}("-a", action="store_true")\n{OPTION}("-b", action="store_true")',
+            f'{OPTION}("-a", nargs="?")\n{OPTION}("-b", action="store_true")',
+            [("option-swallows-arguments", "-a")],
+        ),
+        (
+            f'{OPTION}("-a", action="count")',
+            f'{OPTION}("-a", action="append", nargs="?")',
+            [("option-swallows-arguments", "-a")],
         ),
         # -v had no long name. It gets one, so it's still the same option.
         (

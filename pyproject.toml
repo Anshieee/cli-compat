@@ -37,6 +37,7 @@ cli-compat = "cli_compat._cli:main"
 [dependency-groups]
 dev = [
   "click>=8.5.1",
+  "hypothesis",
   "mypy",
   "pre-commit>=4.7.0",
   "pytest",

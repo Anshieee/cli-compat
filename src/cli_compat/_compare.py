@@ -30,15 +30,17 @@ def suggested_bump(changes: Iterable[Change]) -> str:
     return "major" if "breaking" in levels else "minor" if "addition" in levels else "patch"
 
 
-def compare(old: Command, new: Command) -> list[Change]:
-    return _Comparison(old, new, "").changes
+def compare(
+    old: Command, new: Command, old_framework: str = "argparse", new_framework: str = "argparse"
+) -> list[Change]:
+    return _Comparison(old, new, "", (old_framework, new_framework)).changes
 
 
 class _Comparison:
     """Compares one command, and then the commands inside it."""
 
-    def __init__(self, old: Command, new: Command, path: str) -> None:
-        self.old, self.new, self.path = old, new, path
+    def __init__(self, old: Command, new: Command, path: str, frameworks: tuple[str, str]) -> None:
+        self.old, self.new, self.path, self.frameworks = old, new, path, frameworks
         self.changes: list[Change] = []
         self._options()
         self._abbreviations()
@@ -74,7 +76,7 @@ class _Comparison:
             gone = [spelling for spelling in lost if spelling not in new_owner]
             if after is None:
                 if gone:
-                    name = main_spelling(before) if main_spelling(before) in gone else gone[0]
+                    name = _main(gone)
                     others = [spelling for spelling in gone if spelling != name]
                     self.add("option-removed", name, "was removed" + _also(others))
                 continue
@@ -98,11 +100,12 @@ class _Comparison:
         for after in self.new.options:
             if id(after) in paired_new:
                 continue
-            name = main_spelling(after)
-            others = [spelling for spelling in after.spellings if spelling != name]
+            fresh = [spelling for spelling in after.spellings if spelling not in old_owner]
+            name = _main(fresh or after.spellings)
+            others = [spelling for spelling in fresh if spelling != name]
             if after.required:
                 self.add("required-option-added", name, "is new and has to be given")
-            elif any(spelling not in old_owner for spelling in after.spellings):
+            elif fresh:
                 self.add("option-added", name, "was added" + _also(others))
 
     def _option(self, before: Option, after: Option) -> None:
@@ -123,7 +126,9 @@ class _Comparison:
             self.add("option-needs-more-values", name, counts)
         elif _limit(after) < _limit(before):
             self.add("option-takes-fewer-values", name, counts)
-        elif _limit(after) > _limit(before) and (self.old.arguments or self.old.commands):
+        elif _limit(after) > _limit(before) and (
+            self.old.arguments or self.old.commands or self._combines(before)
+        ):
             self.add("option-swallows-arguments", name, f"{counts}, so it can take what follows")
         elif (after.min_values, after.max_values) != (before.min_values, before.max_values):
             self.add("option-takes-more-values", name, counts)
@@ -133,6 +138,15 @@ class _Comparison:
         same_kind = (before.max_values == 0) == (after.max_values == 0)
         if same_kind and not (before.required or after.required):
             self._default(name, before, after)
+
+    def _combines(self, flag: Option) -> bool:
+        """Whether people can write something straight after this flag, such as `-ab` for `-a -b`."""
+        others = [each for each in self.old.options if each is not flag and each.name != "help"]
+        return (
+            flag.max_values == 0
+            and _has_letter(flag)
+            and (flag.repeatable or any(map(_has_letter, others)))
+        )
 
     def _choices(self, name: str, before: Option | Argument, after: Option | Argument) -> None:
         if before.choices is None and after.choices is None:
@@ -235,6 +249,8 @@ class _Comparison:
                 self.add("argument-added", name, "was added, and can be left out")
         for i, j in sorted(pairs.items()):
             self._argument(old[i], new[j])
+        if len(old) == len(new) and all(i == j for i, j in pairs.items()):
+            self._shares()
 
     def _argument(self, before: Argument, after: Argument) -> None:
         name = f"<{after.name}>"
@@ -253,6 +269,22 @@ class _Comparison:
         self._choices(name, before, after)
         if not (before.min_values or after.min_values):
             self._default(name, before, after)
+
+    def _shares(self) -> None:
+        """Changing how many values one argument takes can change what the others get."""
+        old, new = self.old.arguments, self.new.arguments
+        # Enough values for every argument to reach its limit, or to have some to spare.
+        most = sum(max(each.min_values, each.max_values or 0) + 1 for each in old)
+        for total in range(1, most + 1):
+            was = _share(old, total, self.frameworks[0])
+            now = _share(new, total, self.frameworks[1])
+            if was is None or now is None or was == now:
+                continue
+            i = next(i for i in range(len(old)) if was[i] != now[i])
+            values = "1 value is" if total == 1 else f"{total} values are"
+            message = f"when {values} given, <{new[i].name}> now gets {now[i]} instead of {was[i]}"
+            self.add("arguments-shared-differently", "", message)
+            return
 
     # Commands
 
@@ -275,7 +307,8 @@ class _Comparison:
             compared.add((id(before), id(after)))
             if before.hidden != after.hidden:
                 self._visibility(name, after.hidden)
-            self.changes += _Comparison(before, after, f"{self.path} {name}".strip()).changes
+            inner = _Comparison(before, after, f"{self.path} {name}".strip(), self.frameworks)
+            self.changes += inner.changes
         for name in new_names:
             if name not in old_names:
                 self.add("command-added", name, "the command was added")
@@ -317,11 +350,19 @@ def _same_option(before: Option, after: Option, shared: set[str]) -> bool:
 
 
 def main_spelling(option: Option) -> str:
-    return next(filter(_is_long, option.spellings), option.spellings[0])
+    return _main(option.spellings)
+
+
+def _main(spellings: list[str]) -> str:
+    return next(filter(_is_long, spellings), spellings[0])
 
 
 def _is_long(spelling: str) -> bool:
     return len(spelling) > 2
+
+
+def _has_letter(option: Option) -> bool:
+    return not all(map(_is_long, option.spellings))
 
 
 def _all_spellings(command: Command) -> set[str]:
@@ -342,6 +383,27 @@ def _all_names(command: Command) -> dict[str, Command]:
         for each in (name, *subcommand.aliases):
             names[each] = subcommand
     return names
+
+
+def _share(arguments: list[Argument], total: int, framework: str) -> list[int] | None:
+    """How many of the values each argument gets, or None if the program refuses them."""
+    shares = [0] * len(arguments)
+    left = total
+    if framework == "argparse":
+        # Each takes as many as it can, and leaves enough for the ones after it.
+        for i, argument in enumerate(arguments):
+            needed = sum(each.min_values for each in arguments[i + 1 :])
+            shares[i] = int(min(_limit(argument), max(left - needed, 0)))
+            left -= shares[i]
+    else:
+        # Click fills them from the start, and then from the end if one takes any number of values.
+        unlimited = [i for i, argument in enumerate(arguments) if argument.max_values is None]
+        middle = unlimited[0] if unlimited else len(arguments)
+        for i in [*range(middle), *range(len(arguments) - 1, middle, -1), *unlimited[:1]]:
+            shares[i] = int(min(_limit(arguments[i]), left))
+            left -= shares[i]
+    enough = all(share >= each.min_values for share, each in zip(shares, arguments, strict=True))
+    return shares if enough and not left else None
 
 
 def _limit(item: Option | Argument) -> float:

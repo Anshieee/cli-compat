@@ -76,7 +76,7 @@ def _option(parameter: Any) -> Option:
         # Click 8.2 and later use a private name for the help option it adds.
         name="help" if parameter.name == "_click_default_help" else parameter.name,
         spellings=[*parameter.opts, *parameter.secondary_opts],
-        required=prompts or (parameter.required and default is None),
+        required=prompts or _has_to_be_given(parameter),
         repeatable=bool(parameter.multiple or parameter.count),
         min_values=low,
         max_values=high,
@@ -86,8 +86,19 @@ def _option(parameter: Any) -> Option:
     )
 
 
+def _has_to_be_given(parameter: Any) -> bool:
+    if not parameter.required:
+        return False
+    # A default is enough for something that is required. In Click 8.3 and later that includes a
+    # default of None, unless a list is needed.
+    default = parameter.default
+    if default is None and (parameter.nargs == -1 or getattr(parameter, "multiple", False)):
+        return True
+    return bool(parameter.value_is_missing(default))
+
+
 def _argument_count(parameter: Any) -> tuple[int, int | None]:
-    required = parameter.required and _default(parameter) is None
+    required = _has_to_be_given(parameter)
     if parameter.nargs == -1:
         return int(required), None
     return (parameter.nargs if required else 0), parameter.nargs

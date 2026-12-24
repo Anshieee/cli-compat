@@ -87,7 +87,8 @@ def _check(target: str | None, file: Path, style: str) -> int:
         raise CliCompatError(f"Couldn't read {file}: {error}") from None
 
     accepted = read_accepted(Path("pyproject.toml"))
-    changes = compare(saved.program, take_snapshot(target or saved.target).program)
+    now = take_snapshot(target or saved.target)
+    changes = compare(saved.program, now.program, saved.framework, now.framework)
     results = [
         (change, next((entry for entry in accepted if entry.covers(change)), None))
         for change in changes

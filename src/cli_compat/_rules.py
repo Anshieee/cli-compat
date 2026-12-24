@@ -109,8 +109,9 @@ RULES: dict[str, Rule] = {
     ),
     "option-swallows-arguments": Rule(
         "breaking",
-        "An option can take more values than before, in a program that also has arguments or "
-        "commands. In `--size 3 photo.jpg`, the file name now becomes a second size.",
+        "An option can take more values than before, and something that people write after it can "
+        "become one of them. In `--size 3 photo.jpg`, the file name now becomes a second size. If "
+        "the flag `-a` starts to take a value that can be left out, `-ab` no longer means `-a -b`.",
         'parser.add_argument("photo")\nparser.add_argument("--size")',
         'parser.add_argument("photo")\nparser.add_argument("--size", nargs="+")',
     ),
@@ -202,6 +203,13 @@ RULES: dict[str, Rule] = {
         "The same arguments are read in a different order.",
         _COPY,
         'parser.add_argument("target")\nparser.add_argument("source")',
+    ),
+    "arguments-shared-differently": Rule(
+        "breaking",
+        "An argument takes a different number of values, and that changes what the others get. In "
+        "this example, a single value used to be the target, and is now the source.",
+        'parser.add_argument("source", nargs="?")\nparser.add_argument("target")',
+        'parser.add_argument("source", nargs="?")\nparser.add_argument("target", nargs="?")',
     ),
     "argument-inserted": Rule(
         "breaking",
