@@ -108,8 +108,11 @@ def test_changes(shop: Path, old: str, new: str, code: int, output: str) -> None
 
 
 MAIN = """
+import sys
 
 def main():
+    if len(sys.argv) > 1:
+        raise SystemExit("got the arguments of cli-compat")
     try:
         args = build_parser().parse_args()
     except Exception:

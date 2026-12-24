@@ -9,6 +9,7 @@ import inspect
 import os
 import sys
 from typing import Any
+from unittest import mock
 
 from cli_compat._argparse import call_until_parsing, read_argparse
 from cli_compat._click import is_click, is_typer, read_click, read_typer
@@ -16,8 +17,12 @@ from cli_compat._model import CliCompatError, Snapshot
 
 
 def take_snapshot(target: str) -> Snapshot:
-    # Anything the program prints must not get mixed up with our own output.
-    with contextlib.redirect_stdout(sys.stderr):
+    # Anything the program prints must not get mixed up with our own output, and it must not take our
+    # arguments for its own.
+    with (
+        contextlib.redirect_stdout(sys.stderr),
+        mock.patch.object(sys, "argv", [target.partition(":")[0]]),
+    ):
         program = _find(target)
         if isinstance(program, argparse.ArgumentParser):
             return Snapshot(target, "argparse", read_argparse(program))
