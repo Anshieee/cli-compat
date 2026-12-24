@@ -14,7 +14,7 @@ requires-python = ">=3.11"
 dependencies = []
 keywords = ["cli", "argparse", "click", "typer", "semver", "breaking-changes"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
@@ -29,6 +29,7 @@ classifiers = [
 
 [project.urls]
 Source = "https://github.com/opensourcedragon/cli-compat"
+Changelog = "https://github.com/opensourcedragon/cli-compat/blob/main/CHANGELOG.md"
 Issues = "https://github.com/opensourcedragon/cli-compat/issues"
 
 [project.scripts]

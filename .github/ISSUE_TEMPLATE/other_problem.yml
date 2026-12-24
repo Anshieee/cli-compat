@@ -1,0 +1,21 @@
+name: Something else is wrong
+description: A crash, a confusing message, or a mistake in the documentation
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a crash, include the whole output.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it too?
+      description: The command that you ran, and a few lines of a program that it goes wrong with.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Your system, your version of Python, of Click or Typer if you use one, and of cli-compat (or its commit).

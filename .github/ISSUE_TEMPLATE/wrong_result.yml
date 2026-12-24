@@ -1,0 +1,37 @@
+name: A change was missed or wrongly reported
+description: cli-compat said that something is safe when it isn't, or the other way round
+labels: [bug]
+body:
+  - type: textarea
+    id: before
+    attributes:
+      label: The program before
+      description: A few lines are enough, such as one add_argument, @click.option or Typer function.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: after
+    attributes:
+      label: The program after
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: A command line that shows the difference
+      description: What does it do before, and what does it do after?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What did cli-compat say, and what should it say?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Your version of Python, of Click or Typer if you use one, and of cli-compat (or its commit).
