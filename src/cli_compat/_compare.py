@@ -140,7 +140,7 @@ class _Comparison:
             self._default(name, before, after)
 
     def _combines(self, flag: Option) -> bool:
-        """Whether people can write something straight after this flag, such as `-ab` for `-a -b`."""
+        """Whether people can write another flag straight after it, such as `-ab` for `-a -b`."""
         others = [each for each in self.old.options if each is not flag and each.name != "help"]
         return (
             flag.max_values == 0
@@ -274,7 +274,8 @@ class _Comparison:
         """Changing how many values one argument takes can change what the others get."""
         old, new = self.old.arguments, self.new.arguments
         # Enough values for every argument to reach its limit, or to have some to spare.
-        most = sum(max(each.min_values, each.max_values or 0) + 1 for each in old)
+        limits = [max(each.min_values, each.max_values or 0) + 1 for each in [*old, *new]]
+        most = sum(map(max, limits[: len(old)], limits[len(old) :]))
         for total in range(1, most + 1):
             was = _share(old, total, self.frameworks[0])
             now = _share(new, total, self.frameworks[1])
