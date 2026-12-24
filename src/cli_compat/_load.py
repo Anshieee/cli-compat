@@ -10,21 +10,33 @@ import os
 import sys
 from typing import Any
 
-from cli_compat._argparse import read_argparse
+from cli_compat._argparse import call_until_parsing, read_argparse
+from cli_compat._click import is_click, is_typer, read_click, read_typer
 from cli_compat._model import CliCompatError, Snapshot
 
 
 def take_snapshot(target: str) -> Snapshot:
-    program = _find(target)
-    if isinstance(program, argparse.ArgumentParser):
-        return Snapshot(target, "argparse", read_argparse(program))
+    # Anything the program prints must not get mixed up with our own output.
+    with contextlib.redirect_stdout(sys.stderr):
+        program = _find(target)
+        if isinstance(program, argparse.ArgumentParser):
+            return Snapshot(target, "argparse", read_argparse(program))
+        # Listing a program's commands can run its code too, if it loads them when needed.
+        if is_typer(program):
+            read = _attempt(f"read {target}", lambda: read_typer(program))
+            return Snapshot(target, "typer", read)
+        if is_click(program):
+            read = _attempt(f"read {target}", lambda: read_click(program))
+            return Snapshot(target, "click", read)
     if inspect.isroutine(program):
         raise CliCompatError(
-            f"{target} is a function. If it returns the parser, use '{target}()' to call it."
+            f"{target} is a function. If it builds an argparse parser, use '{target}()' to call it."
         )
+    if target.endswith("()") and program is None:
+        raise CliCompatError(f"{target} returned nothing and didn't use an argparse parser.")
     raise CliCompatError(
-        f"{target} is of type {type(program).__name__}, not argparse.ArgumentParser. "
-        "Click and Typer aren't supported yet."
+        f"{target} is of type {type(program).__name__}. "
+        "It should be an argparse parser, a Click command or a Typer app."
     )
 
 
@@ -37,18 +49,20 @@ def _find(target: str) -> Any:
     # Programs in the current folder can be imported, as with `python -m`.
     if os.getcwd() not in sys.path:
         sys.path.insert(0, os.getcwd())
-    # Anything the program prints must not get mixed up with our own output.
-    with contextlib.redirect_stdout(sys.stderr):
-        found = _attempt(f"import {module_name}", lambda: importlib.import_module(module_name))
-        for part in object_name.split("."):
-            try:
-                found = getattr(found, part)
-            except AttributeError:
-                raise CliCompatError(f"{module_name} has no '{object_name}'.") from None
-        if call:
-            if not callable(found):
-                raise CliCompatError(f"{path} can't be called. Leave out the '()'.")
-            found = _attempt(f"call {target}", found)
+    found = _attempt(f"import {module_name}", lambda: importlib.import_module(module_name))
+    for part in object_name.split("."):
+        try:
+            found = getattr(found, part)
+        except AttributeError:
+            raise CliCompatError(f"{module_name} has no '{object_name}'.") from None
+    if call:
+        if not callable(found):
+            raise CliCompatError(f"{path} can't be called. Leave out the '()'.")
+        if is_click(found) or is_typer(found):
+            # Calling one of these runs the program.
+            raise CliCompatError(f"{path} is the program itself. Leave out the '()'.")
+        function = found
+        found = _attempt(f"call {target}", lambda: call_until_parsing(function))
     return found
 
 

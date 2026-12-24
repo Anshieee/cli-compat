@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+from helpers import run
 
 PROGRAM = """
 import argparse
@@ -28,22 +27,15 @@ number = 3
 """
 
 
-def run(folder: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "cli_compat", *args],
-        cwd=folder,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=60,
-    )
+SAVED = "Saved shop:parser to cli-compat.json (commands: 1, options: 4)\n"
+PATCH = "No changes found\nSuggested version bump: patch\n"
 
 
 @pytest.fixture
 def shop(tmp_path: Path) -> Path:
     (tmp_path / "shop.py").write_text(PROGRAM, encoding="utf-8")
     result = run(tmp_path, "snapshot", "shop:parser")
-    assert (result.returncode, result.stdout) == (0, "Saved shop:parser to cli-compat.json\n")
+    assert (result.returncode, result.stdout) == (0, SAVED)
     return tmp_path
 
 
@@ -55,17 +47,13 @@ def edit(folder: Path, old: str, new: str) -> None:
 def test_snapshot_describes_the_program(shop: Path) -> None:
     saved = json.loads((shop / "cli-compat.json").read_text(encoding="utf-8"))
     assert (saved["format"], saved["target"], saved["framework"]) == (1, "shop:parser", "argparse")
-    assert list(saved["program"]["commands"]) == ["order", "o"]
     order = saved["program"]["commands"]["order"]
-    assert order["arguments"] == [
-        {"name": "item", "min_values": 1, "max_values": None, "default": None, "choices": None}
-    ]
+    assert order["aliases"] == ["o"]
+    # Only what is unusual is saved, so that people can read the file.
+    assert order["arguments"] == [{"name": "item", "max_values": None}]
     assert order["options"][-1] == {
         "name": "size",
         "spellings": ["--size"],
-        "required": False,
-        "min_values": 1,
-        "max_values": 1,
         "default": "m",
         "choices": ["s", "m"],
     }
@@ -73,45 +61,99 @@ def test_snapshot_describes_the_program(shop: Path) -> None:
 
 def test_an_unchanged_program_has_no_changes(shop: Path) -> None:
     result = run(shop, "check")
-    assert (result.returncode, result.stdout) == (0, "No changes found\n")
+    assert (result.returncode, result.stdout) == (0, PATCH)
 
 
 def test_a_function_that_returns_the_parser(shop: Path) -> None:
     result = run(shop, "check", "shop:build_parser()")
-    assert (result.returncode, result.stdout) == (0, "No changes found\n")
+    assert (result.returncode, result.stdout) == (0, PATCH)
 
 
 @pytest.mark.parametrize(
     ("old", "new", "code", "output"),
     [
-        ('"--quiet", "-q"', '"--quiet"', 1, "breaking: -q was removed [option-removed]"),
         (
             'order.add_argument("--size", choices=["s", "m"], default="m")',
             "",
             1,
-            "breaking: order: --size was removed [option-removed]\n"
-            "breaking: o: --size was removed [option-removed]",
+            "breaking: order --size: was removed [option-removed]\nSuggested version bump: major\n",
         ),
-        (', aliases=["o"]', "", 1, "breaking: the command 'o' was removed [command-removed]"),
-        ('"--quiet", "-q"', '"--quiet", "-q", "-s"', 0, "addition: -s was added [option-added]"),
         (
             "    return parser",
             '    commands.add_parser("refund")\n    return parser',
             0,
-            "addition: the command 'refund' was added [command-added]",
+            "addition: refund: the command was added [command-added]\n"
+            "Suggested version bump: minor\n",
         ),
         (
-            "    return parser",
-            '    parser.add_argument("--shop", required=True)\n    return parser',
+            '"item"',
+            '"product"',
+            0,
+            "harmless: order <item>: is now called <product> [argument-renamed]\n"
+            "Suggested version bump: patch\n",
+        ),
+        (
+            "add_subparsers()",
+            'add_subparsers(dest="c", required=True)',
             1,
-            "breaking: --shop is new and required [required-option-added]",
+            "breaking: (program): now needs a command [command-now-required]\n"
+            "Suggested version bump: major\n",
         ),
     ],
 )
 def test_changes(shop: Path, old: str, new: str, code: int, output: str) -> None:
     edit(shop, old, new)
     result = run(shop, "check")
-    assert (result.returncode, result.stdout) == (code, output + "\n")
+    assert (result.returncode, result.stdout) == (code, output)
+
+
+MAIN = """
+
+def main():
+    try:
+        args = build_parser().parse_args()
+    except Exception:
+        pass
+    open("ran.txt", "w").close()
+"""
+
+
+def test_a_main_function_is_stopped_before_it_does_anything(shop: Path) -> None:
+    (shop / "shop.py").write_text(PROGRAM + MAIN, encoding="utf-8")
+    result = run(shop, "check", "shop:main()")
+    assert (result.returncode, result.stdout) == (0, PATCH)
+    assert not (shop / "ran.txt").exists()
+
+
+def test_defaults_do_not_depend_on_the_computer(tmp_path: Path) -> None:
+    code = """
+import argparse, os, pathlib
+parser = argparse.ArgumentParser()
+parser.add_argument("--home", default=os.path.join(os.path.expanduser("~"), ".shop", "a"))
+parser.add_argument("--path", default=pathlib.Path.home() / ".shop")
+parser.add_argument("--here", default=os.getcwd())
+parser.add_argument("--file", default=pathlib.Path("data/in.txt"))
+parser.add_argument("--object", default=object())
+parser.add_argument("--nan", default=float("nan"))
+parser.add_argument("--set", choices={"b", "a", "c"})
+"""
+    (tmp_path / "shop.py").write_text(code, encoding="utf-8")
+    assert run(tmp_path, "snapshot", "shop:parser").returncode == 0
+    saved = json.loads((tmp_path / "cli-compat.json").read_text(encoding="utf-8"))
+    options = {option["name"]: option for option in saved["program"]["options"]}
+    defaults = {name: option.get("default") for name, option in options.items()}
+    assert defaults == {
+        "help": None,
+        "home": "~/.shop/a",
+        "path": "~/.shop",
+        "here": ".",
+        "file": "data/in.txt",
+        "object": {"type": "builtins.object"},
+        "nan": "nan",
+        "set": None,
+    }
+    assert options["set"]["choices"] == ["a", "b", "c"]
+    assert run(tmp_path, "check").stdout == PATCH
 
 
 @pytest.mark.parametrize(
@@ -120,8 +162,9 @@ def test_changes(shop: Path, old: str, new: str, code: int, output: str) -> None
         ("shop", "isn't a target. Write it as package.module:object."),
         ("missing:parser", "Couldn't import missing: ModuleNotFoundError"),
         ("shop:nothing", "shop has no 'nothing'."),
-        ("shop:number", "is of type int, not argparse.ArgumentParser."),
+        ("shop:number", "is of type int. It should be an argparse parser, a Click"),
         ("shop:build_parser", "use 'shop:build_parser()' to call it."),
+        ("shop:print()", "shop has no 'print'."),
         ("shop:number()", "can't be called. Leave out the '()'."),
     ],
 )
@@ -140,6 +183,10 @@ def test_a_bad_target_is_explained(shop: Path, target: str, message: str) -> Non
         ("[]", "it isn't a cli-compat snapshot"),
         ('{"format": 99}', "it uses snapshot format 99, and this version reads format 1"),
         ('{"format": 1}', "part of it is missing or damaged"),
+        (
+            '{"format": 1, "target": "a:b", "framework": "click", "program": {"options": [3]}}',
+            "part of it is missing or damaged",
+        ),
     ],
 )
 def test_a_bad_snapshot_is_explained(shop: Path, text: str, message: str) -> None:

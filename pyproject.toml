@@ -36,9 +36,13 @@ cli-compat = "cli_compat._cli:main"
 
 [dependency-groups]
 dev = [
+  "click>=8.5.1",
   "mypy",
+  "pre-commit>=4.7.0",
   "pytest",
+  "pyyaml>=6.0.5",
   "ruff",
+  "typer>=0.29.5",
 ]
 
 [tool.hatch.build.targets.wheel]
