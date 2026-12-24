@@ -360,7 +360,7 @@ parser.add_argument("--size")
 
 ### option-spelling-added
 
-There is another way to write an existing option.
+There is another way to write an existing option, or a way to turn it off, such as `--no-strict`.
 
 ```python
 # Before

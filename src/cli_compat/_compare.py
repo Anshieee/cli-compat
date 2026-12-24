@@ -93,7 +93,7 @@ class _Comparison:
                     self.add("option-spelling-removed", spelling, message)
                 for spelling in after.spellings:
                     if spelling not in old_owner:
-                        message = f"is a new way to write {main_spelling(before)}"
+                        message = f"was added to {main_spelling(before)}"
                         self.add("option-spelling-added", spelling, message)
             self._option(before, after)
 
@@ -134,9 +134,10 @@ class _Comparison:
             self.add("option-takes-more-values", name, counts)
 
         self._choices(name, before, after)
-        # A flag's default can't be compared with the default of an option that takes a value.
+        # A flag that is on can't be compared with the default of an option that takes a value.
         same_kind = (before.max_values == 0) == (after.max_values == 0)
-        if same_kind and not (before.required or after.required):
+        both_set = _settle(before) is not None and _settle(after) is not None
+        if (same_kind or not both_set) and not (before.required or after.required):
             self._default(name, before, after)
 
     def _combines(self, flag: Option) -> bool:

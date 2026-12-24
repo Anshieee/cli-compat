@@ -131,6 +131,16 @@ repos:
 - A default that is worked out when the program starts, such as the number of processors, can differ
   between your computer and CI. Folders inside your home folder or the current folder are handled.
   For others, accept `default-changed` for that option.
+- If either version works out a default when it runs, or uses an object of its own to stand for one,
+  the two can't be compared. A change is then reported as breaking, even if it makes no difference.
+- In Click, an option whose value becomes optional no longer accepts a value that starts with a dash,
+  such as `--offset -5`. This is reported as an addition.
+- An option that starts to keep every value is an addition. A script that gives it twice, and counted on
+  the last one winning, does change.
+- If an argparse argument becomes optional, people who write options between the arguments, as in
+  `copy a.txt --force b.txt`, can get an error or different values. This is reported as an addition.
+- An argparse argument that starts to take everything after it, options included
+  (`argparse.REMAINDER`), is treated like one that takes any number of values.
 - A renamed command, or an option whose name also changed inside the program, is reported as one
   removed and one added.
 

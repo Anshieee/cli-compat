@@ -66,8 +66,8 @@ def _option(parameter: Any) -> Option:
     if parameter.is_flag or parameter.count:
         low = high = 0
         flag_value = getattr(parameter, "flag_value", None)
-        if parameter.is_flag and default is True and isinstance(flag_value, str):
-            default = flag_value  # What `default=True` means depends on the version of Click.
+        if isinstance(flag_value, str) and default == flag_value:
+            default = True  # Either way of writing it means that the flag is already on.
     elif getattr(parameter, "_flag_needs_value", False):
         low = 0
     # A script has nobody to answer a prompt, so an option that prompts has to be given.

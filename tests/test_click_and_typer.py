@@ -37,6 +37,7 @@ class Size(enum.Enum):
 
 
 o, a = click.option, click.argument
+NONE_IS_A_DEFAULT = hasattr(click.core, "UNSET")
 
 
 @pytest.mark.parametrize(
@@ -66,6 +67,19 @@ o, a = click.option, click.argument
             [o("--on", "how", flag_value="on", default=True), o("--off", "how", flag_value="off")],
             [o("--on", "how", flag_value="on"), o("--off", "how", flag_value="off")],
             [("default-changed", "--on")],
+        ),
+        # These are on by default in both versions, as with --livereload in MkDocs.
+        (
+            [o("--a", flag_value="on", default=True)],
+            [o("--a/--no-a", default=True)],
+            [("option-spelling-added", "--no-a")],
+        ),
+        ([o("--a", flag_value="on", default="on")], [o("--a", flag_value="on", default=True)], []),
+        # In Click 8.3 and later, a default of None is enough for something that is required.
+        (
+            [o("--a", required=True, default=None)],
+            [o("--a", required=True)],
+            [("option-now-required", "--a")] if NONE_IS_A_DEFAULT else [],
         ),
         (
             [o("--a", type=click.Choice(["x", "y"]))],

@@ -132,6 +132,12 @@ OPTION = "parser.add_argument"
             f'{OPTION}("n", nargs="?", default=2)',
             [("default-changed", "<n>")],
         ),
+        # A flag that was off becomes an option that is always set.
+        (
+            f'{OPTION}("--log", action="store_true")',
+            f'{OPTION}("--log", nargs="?", default="log.txt")',
+            [("option-takes-more-values", "--log"), ("default-changed", "--log")],
+        ),
         # The default of something that has to be given is never used.
         (
             f'{OPTION}("--n", default=1)',

@@ -46,9 +46,9 @@ PROGRAMS = {
     "httpie": Program("2.6.0", "3.2.0", "2022-05-06", ["httpie.cli.definition:parser"]),
     "mkdocs": Program("1.4.3", "1.6.0", "2024-04-21", ["mkdocs.__main__:cli"]),
     "twine": Program(
-        "4.0.2",
-        "7.0.0",
-        "2026-07-28",
+        "3.1.1",
+        "5.1.0",
+        "2024-05-17",
         ["twine.__main__:main()", "twine_upload:command()", "twine_check:command()"],
         {f"twine_{name}.py": TWINE_COMMAND.format(name=name) for name in ("upload", "check")},
     ),

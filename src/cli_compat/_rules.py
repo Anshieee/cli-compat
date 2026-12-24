@@ -124,7 +124,8 @@ RULES: dict[str, Rule] = {
     "option-added": Rule("addition", "There is a new option.", "", _SIZE),
     "option-spelling-added": Rule(
         "addition",
-        "There is another way to write an existing option.",
+        "There is another way to write an existing option, or a way to turn it off, such as "
+        "`--no-strict`.",
         _SIZE,
         'parser.add_argument("-s", "--size")',
     ),

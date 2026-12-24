@@ -194,7 +194,7 @@ TYPER: dict[str, tuple[typer.Typer, typer.Typer]] = {
     ),
     "arguments-shared-differently": (
         app("source: str, target: Annotated[str, A()] = ''"),
-        app("source: Annotated[list[str], A()] = [], target: Annotated[str, A()] = ''"),
+        app("source: Annotated[list[str] | None, A()] = None, target: Annotated[str, A()] = ''"),
     ),
     "argument-inserted": (app("source: str"), app("mode: str, source: str")),
     "required-argument-added": (app("source: str"), app("source: str, target: str")),
