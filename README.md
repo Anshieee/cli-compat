@@ -3,7 +3,8 @@
 Find changes to a Python command line program that would break its users' scripts. Works with
 argparse, Click and Typer.
 
-**In early development. It isn't on PyPI yet, and it hasn't been tried on many real programs.**
+**In early development. It isn't on PyPI yet.** It has been tried on past releases of black, flask, httpie,
+mkdocs and twine. See [what it got right and wrong](docs/stress-test.md).
 
 If you remove an option, rename a command or change a default, scripts that use your program can stop
 working, or quietly do something else. cli-compat saves a description of what your program accepts,

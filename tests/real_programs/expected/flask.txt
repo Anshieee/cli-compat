@@ -1,0 +1,10 @@
+flask 2.1.3 to 2.3.0
+
+Saved flask.cli:cli to cli-compat.json (commands: 3, options: 17)
+addition: --env-file: was added (also -e) [option-added]
+addition: --app: was added (also -A) [option-added]
+addition: --debug: was added (also --no-debug) [option-added]
+addition: routes --sort: now also accepts "domain" [choice-added]
+breaking: run --eager-loading: was removed (also --lazy-loading) [option-removed]
+addition: run --debug: was added (also --no-debug) [option-added]
+Suggested version bump: major

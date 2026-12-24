@@ -1,0 +1,14 @@
+mkdocs 1.4.3 to 1.6.0
+
+Saved mkdocs.__main__:cli to cli-compat.json (commands: 4, options: 45)
+addition: --color: was added (also --no-color) [option-added]
+addition: build --no-strict: was added to --strict [option-spelling-added]
+addition: gh-deploy --no-strict: was added to --strict [option-spelling-added]
+harmless: serve --livereload: is hidden from the help [visibility-changed]
+harmless: serve --dirtyreload: is hidden from the help [visibility-changed]
+addition: serve --no-strict: was added to --strict [option-spelling-added]
+addition: serve --open: was added (also -o) [option-added]
+addition: serve --dirty: was added [option-added]
+addition: serve --clean: was added (also -c) [option-added]
+addition: get-deps: the command was added [command-added]
+Suggested version bump: minor

@@ -1,0 +1,13 @@
+httpie 2.6.0 to 3.2.0
+
+Saved httpie.cli.definition:parser to cli-compat.json (commands: 0, options: 51)
+breaking: --pretty: has a different default: 1, and it was a builtins.object worked out by the program [default-changed]
+addition: --style: now also accepts "pie", "pie-dark", "pie-light" [choice-added]
+addition: --verbose: keeps every value if given more than once [option-now-repeatable]
+harmless: --history-print: is hidden from the help [visibility-changed]
+addition: --auth-type: now also accepts "bearer" [choice-added]
+addition: --meta: was added (also -m) [option-added]
+addition: --cert-key-pass: was added [option-added]
+addition: --manual: was added [option-added]
+breaking: --cert-key: can't be shortened to --cert-ke any more, because of --cert-key-pass [abbreviation-ambiguous]
+Suggested version bump: major

@@ -5,6 +5,7 @@ The examples in `_rules.py` do the same for argparse, and `test_rules.py` runs t
 
 from __future__ import annotations
 
+import argparse
 import enum
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -13,6 +14,7 @@ import click
 import pytest
 import typer
 
+from cli_compat._argparse import read_argparse
 from cli_compat._click import read_click, read_typer
 from cli_compat._compare import compare
 from cli_compat._model import Command
@@ -248,3 +250,13 @@ def test_planted_in_typer(rule: str) -> None:
 def test_no_rule_is_left_out() -> None:
     assert set(CLICK) == set(RULES) - ARGPARSE_ONLY
     assert set(TYPER) == set(RULES) - ARGPARSE_ONLY - NOT_IN_TYPER
+
+
+def test_moving_from_argparse_to_click() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-s", "--size")
+    moved = read_click(
+        one(option("-s", "--size"), context_settings={"help_option_names": ["-h", "--help"]})
+    )
+    changes = compare(read_argparse(parser), moved, "argparse", "click")
+    assert [change.rule for change in changes] == ["abbreviations-off"]

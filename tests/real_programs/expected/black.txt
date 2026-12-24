@@ -1,0 +1,9 @@
+black 23.1.0 to 24.1.0
+
+Saved black:main to cli-compat.json (commands: 0, options: 27)
+addition: --target-version: now also accepts "py312" [choice-added]
+breaking: --experimental-string-processing: was removed [option-removed]
+addition: --unstable: was added [option-added]
+addition: --enable-unstable-feature: was added [option-added]
+addition: --line-ranges: was added [option-added]
+Suggested version bump: major

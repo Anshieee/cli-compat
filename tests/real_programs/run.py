@@ -40,6 +40,8 @@ def command():
     {name}.main([])
 """
 
+TWINE_COMMANDS = ("upload", "check", "register")
+
 PROGRAMS = {
     "black": Program("23.1.0", "24.1.0", "2024-01-28", ["black:main"]),
     "flask": Program("2.1.3", "2.3.0", "2023-04-26", ["flask.cli:cli"]),
@@ -49,8 +51,8 @@ PROGRAMS = {
         "3.1.1",
         "5.1.0",
         "2024-05-17",
-        ["twine.__main__:main()", "twine_upload:command()", "twine_check:command()"],
-        {f"twine_{name}.py": TWINE_COMMAND.format(name=name) for name in ("upload", "check")},
+        ["twine.__main__:main()", *(f"twine_{name}:command()" for name in TWINE_COMMANDS)],
+        {f"twine_{name}.py": TWINE_COMMAND.format(name=name) for name in TWINE_COMMANDS},
     ),
 }
 
