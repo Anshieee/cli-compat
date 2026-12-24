@@ -107,7 +107,12 @@ has them all, each with an example.
 **It imports your program but never runs its commands.** Importing runs any code at the top level of
 your modules. A function is only called if you add the brackets, and it is stopped as soon as it asks
 argparse to read the arguments. Anything it does before that does happen, so check that your `main()`
-does nothing important first. If your `main()` uses more than one parser, the first one is read.
+does nothing important first. If your `main()` uses more than one parser, the first one is read. The function
+must work without arguments. If yours needs some, write a small function that calls it, and name that one.
+
+Run cli-compat from the folder that holds `shop`, or install your program first, for example with
+`pip install -e .`. If the package is in a `src` folder, install it. Anything your program prints while it's being
+imported goes to the error output, so it doesn't get mixed up with the result.
 
 ## Accepting a breaking change
 
@@ -135,7 +140,7 @@ reason = "Shortened options aren't supported"
 ```
 
 Once you've released the change and saved a new snapshot, the entry matches nothing any more. The check then tells
-you that you can remove it.
+you that you can remove it. Entries apply to every program that you check from that folder.
 
 ## A real example
 
@@ -157,7 +162,8 @@ has the details.
 
 ## GitHub Actions
 
-Breaking changes show up as annotations on the pull request. Commit `cli-compat.json` first.
+Breaking changes show up as annotations on the pull request. They point to `cli-compat.json`, and not to the code
+that changed. Commit that file first.
 
 ```yaml
 # Save this as .github/workflows/cli-compat.yml
@@ -183,7 +189,11 @@ jobs:
       - run: cli-compat check --format github
 ```
 
-If your program isn't a package that `pip install .` can install, install what it imports instead.
+If your program isn't a package that `pip install .` can install, install what it imports instead, for
+example with `pip install -r requirements.txt`.
+
+A pull request that also saves a new snapshot passes, because the program then matches the file. If
+`cli-compat.json` changes outside a release, ask why.
 
 ## pre-commit
 
@@ -228,6 +238,8 @@ begins like this:
 - Programs that aren't written in Python, or that use another framework.
 - What the program does and prints. Only what it accepts is compared.
 - The type of a value, such as text becoming a whole number, and limits such as a smallest number.
+- Whether a Click or Typer choice accepts capitals and small letters alike (`case_sensitive`).
+- A default written as text and the same one written as a number, such as `"1"` and `1`, count as different.
 - Options that can't be used together, and environment variables that set an option.
 - A default that is worked out when the program starts, such as the number of processors, can differ
   between your computer and CI. Folders inside your home folder or the current folder are handled.

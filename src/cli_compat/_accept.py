@@ -34,6 +34,8 @@ def read_accepted(file: Path) -> list[Accepted]:
     except (OSError, ValueError) as error:
         raise CliCompatError(f"Couldn't read {file}: {error}") from None
     tool = settings.get("tool", {})
+    if isinstance(tool, dict) and "cli_compat" in tool:
+        raise CliCompatError(f"{file}: write [tool.cli-compat] with a hyphen, not an underscore.")
     section = tool.get("cli-compat", {}) if isinstance(tool, dict) else {}
     if not isinstance(section, dict) or set(section) - {"accept"}:
         raise CliCompatError(f"{file}: [tool.cli-compat] can only hold 'accept'.")

@@ -66,7 +66,20 @@ def test_an_entry_that_is_no_longer_needed_is_mentioned(shop: Path) -> None:
     assert run(shop, "snapshot", "shop:parser").returncode == 0
     result = run(shop, "check")
     assert result.returncode == 0
-    assert "nothing matches the accepted change option-removed at --size." in result.stderr
+    assert (
+        "nothing matches the accepted change option-removed at --size. "
+        "If no other program needs it, you can remove it."
+    ) in result.stderr
+
+
+def test_a_mistyped_place_is_explained(shop: Path) -> None:
+    accept(shop, ENTRY.replace('"--size"', '"order --size"'))
+    result = run(shop, "check")
+    assert result.returncode == 1
+    assert (
+        "nothing matches the accepted change option-removed at order --size. "
+        "The same rule did report '--size'. Is 'where' right?"
+    ) in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -80,6 +93,7 @@ def test_an_entry_that_is_no_longer_needed_is_mentioned(shop: Path) -> None:
         (ENTRY.replace('"--size"', "3"), "needs text for 'rule', 'reason' and 'where'"),
         ("[tool.cli-compat]\naccept = 3\n", "write each entry under [[tool.cli-compat.accept]]"),
         ("[tool.cli-compat]\nignore = []\n", "[tool.cli-compat] can only hold 'accept'"),
+        (ENTRY.replace("cli-compat", "cli_compat"), "write [tool.cli-compat] with a hyphen"),
         ("[tool", "Couldn't read pyproject.toml"),
     ],
 )

@@ -43,6 +43,21 @@ def test_the_page_of_rules_is_up_to_date() -> None:
     assert PAGE.read_text(encoding="utf-8") == page(), "run: python tests/rules_page.py"
 
 
+def test_a_changed_default_shows_both_values() -> None:
+    def message(before: str, after: str) -> str:
+        (change,) = compare(program(f"{OPTION}({before})"), program(f"{OPTION}({after})"))
+        return change.message.removeprefix("has a different default: ")
+
+    flag = '"--wrap", action="store_true"'
+    assert message(flag, flag + ", default=True") == "true, and it was false"
+    assert message(flag + ", default=True", flag) == "false, and it was true"
+    assert message('"-v", action="count", default=0', '"-v", action="count", default=1') == (
+        "1, and it was 0"
+    )
+    assert message('"--size"', '"--size", default="m"') == '"m", and it was nothing'
+    assert message('"--size", default=""', '"--size", default="m"') == '"m", and it was ""'
+
+
 def test_the_bump_is_the_biggest_one_needed() -> None:
     before = 'parser.add_argument("--a")\nparser.add_argument("x")'
     after = 'parser.add_argument("--b")\nparser.add_argument("y")'

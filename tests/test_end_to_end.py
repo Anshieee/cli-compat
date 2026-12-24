@@ -164,6 +164,10 @@ parser.add_argument("--set", choices={"b", "a", "c"})
     [
         ("shop", "isn't a target. Write it as package.module:object."),
         ("missing:parser", "Couldn't import missing: ModuleNotFoundError"),
+        ("missing:parser", "Run this from the folder that holds it"),
+        ("missing.cli:parser", "Run this from the folder that holds it"),
+        ("shop.py:parser", "'shop.py' is a file. Write it as a module, such as shop:parser."),
+        ("./src/shop/cli.py:app", "such as src.shop.cli:app."),
         ("shop:nothing", "shop has no 'nothing'."),
         ("shop:number", "is of type int. It should be an argparse parser, a Click"),
         ("shop:build_parser", "use 'shop:build_parser()' to call it."),
@@ -177,6 +181,14 @@ def test_a_bad_target_is_explained(shop: Path, target: str, message: str) -> Non
     assert result.stdout == ""
     assert message in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_a_program_that_needs_something_else_is_not_called_missing(shop: Path) -> None:
+    (shop / "shop.py").write_text("import not_installed\n", encoding="utf-8")
+    result = run(shop, "check")
+    assert result.returncode == 2
+    assert "No module named 'not_installed'" in result.stderr
+    assert "folder" not in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -203,4 +215,6 @@ def test_a_bad_snapshot_is_explained(shop: Path, text: str, message: str) -> Non
 def test_a_missing_snapshot_is_explained(tmp_path: Path) -> None:
     result = run(tmp_path, "check")
     assert result.returncode == 2
-    assert "There is no cli-compat.json. Create it with" in result.stderr
+    assert f"There is no cli-compat.json (looking from {tmp_path}" in result.stderr
+    assert "run this from the folder it is in" in result.stderr
+    assert "create it with 'cli-compat snapshot" in result.stderr

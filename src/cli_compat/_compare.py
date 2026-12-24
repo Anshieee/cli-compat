@@ -167,7 +167,8 @@ class _Comparison:
         old, new = _settle(before), _settle(after)
         # True and 1 are equal in Python, and they aren't the same default.
         if json.dumps(old, sort_keys=True) != json.dumps(new, sort_keys=True):
-            message = f"has a different default: {_show(new)}, and it was {_show(old)}"
+            message = f"has a different default: {_show(after.default)}, and it was "
+            message += _show(before.default)
             self.add("default-changed", name, message)
 
     def _visibility(self, name: str, hidden: bool) -> None:
@@ -455,7 +456,7 @@ def _shorten(values: set[str]) -> str:
 
 
 def _show(default: Any) -> str:
-    if default is None:
+    if default is None or default == []:
         return "nothing"
     if isinstance(default, dict):
         return f"a {default.get('type')} worked out by the program"

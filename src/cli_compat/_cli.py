@@ -81,7 +81,9 @@ def _check(target: str | None, file: Path, style: str) -> int:
         saved = Snapshot.from_json(file.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise CliCompatError(
-            f"There is no {file}. Create it with 'cli-compat snapshot package.module:object'."
+            f"There is no {file} (looking from {Path.cwd()}). If you have already saved one, run "
+            "this from the folder it is in, or give its place with --snapshot. If not, create it "
+            "with 'cli-compat snapshot package.module:object'."
         ) from None
     except (OSError, UnicodeDecodeError, CliCompatError) as error:
         raise CliCompatError(f"Couldn't read {file}: {error}") from None
@@ -104,11 +106,16 @@ def _check(target: str | None, file: Path, style: str) -> int:
             print("No changes found")
         print(f"Suggested version bump: {suggested_bump(changes)}")
         for entry in unused:
-            print(
-                f"cli-compat: nothing matches the accepted change {entry}. You can remove it.",
-                file=sys.stderr,
-            )
+            print(f"cli-compat: {_unused(entry, results)}", file=sys.stderr)
     return 1 if failed else 0
+
+
+def _unused(entry: Accepted, results: list[tuple[Change, Accepted | None]]) -> str:
+    text = f"nothing matches the accepted change {entry}."
+    places = [f"'{change.where}'" for change, by in results if change.rule == entry.rule and not by]
+    if places:
+        return f"{text} The same rule did report {', '.join(places)}. Is 'where' right?"
+    return f"{text} If no other program needs it, you can remove it."
 
 
 def _as_line(change: Change, entry: Accepted | None, annotate: Path | None) -> str:

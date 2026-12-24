@@ -51,10 +51,28 @@ def _find(target: str) -> Any:
     if not (module_name and colon and object_name):
         raise CliCompatError(f"'{target}' isn't a target. Write it as package.module:object.")
 
+    if module_name.endswith(".py") or "/" in module_name or "\\" in module_name:
+        dotted = module_name.removesuffix(".py").replace("\\", "/").strip("./").replace("/", ".")
+        raise CliCompatError(
+            f"'{module_name}' is a file. Write it as a module, such as {dotted}:{object_name}."
+        )
+
     # Programs in the current folder can be imported, as with `python -m`.
     if os.getcwd() not in sys.path:
         sys.path.insert(0, os.getcwd())
-    found = _attempt(f"import {module_name}", lambda: importlib.import_module(module_name))
+    try:
+        found = _attempt(f"import {module_name}", lambda: importlib.import_module(module_name))
+    except CliCompatError as error:
+        missing = error.__cause__
+        # Not when the program was found, and something that it imports is missing.
+        if isinstance(missing, ModuleNotFoundError) and f"{module_name}.".startswith(
+            f"{missing.name}."
+        ):
+            raise CliCompatError(
+                f"{error}. Run this from the folder that holds it ({os.getcwd()} doesn't), or "
+                "install your program first, for example with 'pip install -e .'."
+            ) from None
+        raise
     for part in object_name.split("."):
         try:
             found = getattr(found, part)
