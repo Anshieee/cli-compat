@@ -64,7 +64,7 @@ was looked up by hand in the project's own changelog. The full output is in
 | flask (Click) | 2.1.3 to 2.3.0 | 1 | 5 | 0 |
 | httpie (argparse) | 2.6.0 to 3.2.0 | 2 | 6 | 1 |
 | mkdocs (Click) | 1.4.3 to 1.6.0 | 0 | 8 | 2 |
-| twine (argparse) | 3.1.1 to 5.1.0 | 0 | 3 | 0 |
+| twine (argparse) | 3.1.1 to 5.1.0 | 0 | 4 | 0 |
 
 **Breaking changes**
 

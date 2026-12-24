@@ -12,6 +12,6 @@ Saved twine_check:command() to cli-compat.json (commands: 0, options: 1)
 addition: --strict: was added [option-added]
 Suggested version bump: minor
 
-Saved twine_register:command() to cli-compat.json (commands: 0, options: 0)
-No changes found
-Suggested version bump: patch
+Saved twine_register:command() to cli-compat.json (commands: 0, options: 16)
+addition: --attestations: was added [option-added]
+Suggested version bump: minor
