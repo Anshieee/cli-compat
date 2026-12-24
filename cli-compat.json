@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "target": "cli_compat._cli:build_parser()",
+  "framework": "argparse",
+  "program": {
+    "abbreviations": true,
+    "needs_command": true,
+    "options": [
+      {
+        "name": "help",
+        "spellings": [
+          "-h",
+          "--help"
+        ],
+        "min_values": 0,
+        "max_values": 0
+      }
+    ],
+    "commands": {
+      "snapshot": {
+        "abbreviations": true,
+        "options": [
+          {
+            "name": "help",
+            "spellings": [
+              "-h",
+              "--help"
+            ],
+            "min_values": 0,
+            "max_values": 0
+          },
+          {
+            "name": "output",
+            "spellings": [
+              "-o",
+              "--output"
+            ],
+            "default": "cli-compat.json"
+          }
+        ],
+        "arguments": [
+          {
+            "name": "target"
+          }
+        ]
+      },
+      "check": {
+        "abbreviations": true,
+        "options": [
+          {
+            "name": "help",
+            "spellings": [
+              "-h",
+              "--help"
+            ],
+            "min_values": 0,
+            "max_values": 0
+          },
+          {
+            "name": "snapshot",
+            "spellings": [
+              "--snapshot"
+            ],
+            "default": "cli-compat.json"
+          },
+          {
+            "name": "format",
+            "spellings": [
+              "--format"
+            ],
+            "default": "text",
+            "choices": [
+              "text",
+              "json",
+              "github"
+            ]
+          }
+        ],
+        "arguments": [
+          {
+            "name": "target",
+            "min_values": 0
+          }
+        ]
+      }
+    }
+  }
+}

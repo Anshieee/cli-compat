@@ -1,0 +1,21 @@
+# Save this as .github/workflows/cli-compat.yml
+name: CLI compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install . cli-compat
+      - run: cli-compat check --format github

@@ -1,0 +1,11 @@
+# Save this as .pre-commit-config.yaml
+repos:
+  - repo: local
+    hooks:
+      - id: cli-compat
+        name: Check the command line for breaking changes
+        entry: cli-compat check
+        # Your program has to be importable, so this uses the environment you commit from.
+        language: system
+        files: \.py$
+        pass_filenames: false

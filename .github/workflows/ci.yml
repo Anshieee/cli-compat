@@ -38,6 +38,21 @@ jobs:
       - run: uv sync --no-editable
       - run: uv run --no-sync pytest
 
+  oldest:
+    name: Oldest supported Click and Typer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UV_PYTHON: "3.11"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --no-editable
+      - run: uv pip install click==8.1.0 typer==0.12.5
+      - run: uv run --no-sync pytest
+
   checks:
     name: Lint and types
     runs-on: ubuntu-latest

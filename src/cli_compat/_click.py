@@ -35,7 +35,11 @@ def read_click(program: Any, name: str | None = None, parent: Any = None) -> Com
     command = Command(hidden=bool(getattr(program, "hidden", False)))
     for parameter in program.get_params(context):
         if parameter.param_type_name == "option":
-            command.options.append(_option(parameter))
+            option = _option(parameter)
+            if option.name == "help" and set(option.spellings) == set(context.help_option_names):
+                # Click 8.2.0 lists these in a random order.
+                option.spellings = list(context.help_option_names)
+            command.options.append(option)
         else:
             low, high = _argument_count(parameter)
             command.arguments.append(
